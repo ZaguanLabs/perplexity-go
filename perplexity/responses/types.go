@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type Status string
@@ -72,6 +73,7 @@ const (
 	ReasoningEffortMedium  ReasoningEffort = "medium"
 	ReasoningEffortHigh    ReasoningEffort = "high"
 	ReasoningEffortXHigh   ReasoningEffort = "xhigh"
+	ReasoningEffortMax     ReasoningEffort = "max"
 
 	EventTypeResponseCreated          EventType = "response.created"
 	EventTypeResponseInProgress       EventType = "response.in_progress"
@@ -171,12 +173,13 @@ const (
 )
 
 type InputMessageContentPart struct {
-	FileData *string                     `json:"file_data,omitempty"`
-	FileURL  *string                     `json:"file_url,omitempty"`
-	Filename *string                     `json:"filename,omitempty"`
-	Type     InputMessageContentPartType `json:"type"`
-	ImageURL *string                     `json:"image_url,omitempty"`
-	Text     *string                     `json:"text,omitempty"`
+	PromptCacheBreakpoint *PromptCacheBreakpoint      `json:"prompt_cache_breakpoint,omitempty"`
+	FileData              *string                     `json:"file_data,omitempty"`
+	FileURL               *string                     `json:"file_url,omitempty"`
+	Filename              *string                     `json:"filename,omitempty"`
+	Type                  InputMessageContentPartType `json:"type"`
+	ImageURL              *string                     `json:"image_url,omitempty"`
+	Text                  *string                     `json:"text,omitempty"`
 }
 
 type InputMessageContent struct {
@@ -221,6 +224,7 @@ type InputMessage struct {
 }
 
 type FunctionCallOutputInput struct {
+	Caller           *ProgramToolCaller        `json:"caller,omitempty"`
 	CallID           string                    `json:"call_id"`
 	Output           any                       `json:"output"`
 	Type             InputItemType             `json:"type"`
@@ -240,11 +244,12 @@ type FunctionCallOutputPart struct {
 }
 
 type FunctionCallInput struct {
-	Arguments        string        `json:"arguments"`
-	CallID           string        `json:"call_id"`
-	Name             string        `json:"name"`
-	Type             InputItemType `json:"type"`
-	ThoughtSignature *string       `json:"thought_signature,omitempty"`
+	Caller           *ProgramToolCaller `json:"caller,omitempty"`
+	Arguments        string             `json:"arguments"`
+	CallID           string             `json:"call_id"`
+	Name             string             `json:"name"`
+	Type             InputItemType      `json:"type"`
+	ThoughtSignature *string            `json:"thought_signature,omitempty"`
 }
 
 type ReasoningSummaryInput struct {
@@ -286,6 +291,8 @@ func (i InputItem) MarshalJSON() ([]byte, error) {
 
 func (i *InputItem) UnmarshalJSON(data []byte) error {
 	variant, err := unmarshalByTypeField(data, map[string]func() any{
+		string(InputItemTypeProgramResult):       func() any { return &ProgramResultOutputItem{} },
+		string(InputItemTypeProgram):             func() any { return &ProgramOutputItem{} },
 		"":                                       func() any { return &InputMessage{} },
 		string(InputItemTypeMCPListTools):        func() any { return &MCPListToolsInput{} },
 		string(InputItemTypeMCPCall):             func() any { return &MCPCallOutputItem{} },
@@ -450,12 +457,13 @@ type ProfileReference struct {
 }
 
 type WebSearchToolFilters struct {
-	LastUpdatedAfterFilter  *string  `json:"last_updated_after_filter,omitempty"`
-	LastUpdatedBeforeFilter *string  `json:"last_updated_before_filter,omitempty"`
-	SearchAfterDateFilter   *string  `json:"search_after_date_filter,omitempty"`
-	SearchBeforeDateFilter  *string  `json:"search_before_date_filter,omitempty"`
-	SearchDomainFilter      []string `json:"search_domain_filter,omitempty"`
-	SearchRecencyFilter     *string  `json:"search_recency_filter,omitempty"`
+	SnapshotAsOf            *time.Time `json:"snapshot_as_of,omitempty"`
+	LastUpdatedAfterFilter  *string    `json:"last_updated_after_filter,omitempty"`
+	LastUpdatedBeforeFilter *string    `json:"last_updated_before_filter,omitempty"`
+	SearchAfterDateFilter   *string    `json:"search_after_date_filter,omitempty"`
+	SearchBeforeDateFilter  *string    `json:"search_before_date_filter,omitempty"`
+	SearchDomainFilter      []string   `json:"search_domain_filter,omitempty"`
+	SearchRecencyFilter     *string    `json:"search_recency_filter,omitempty"`
 }
 
 type UserLocation struct {
@@ -467,6 +475,8 @@ type UserLocation struct {
 }
 
 type WebSearchTool struct {
+	MaxResults        *int                  `json:"max_results,omitempty"`
+	AllowedCallers    AllowedToolCallers    `json:"allowed_callers,omitempty"`
 	SearchType        *WebSearchType        `json:"search_type,omitempty"`
 	Type              ToolType              `json:"type"`
 	Filters           *WebSearchToolFilters `json:"filters,omitempty"`
@@ -477,48 +487,59 @@ type WebSearchTool struct {
 }
 
 type FetchURLTool struct {
-	Type    ToolType `json:"type"`
-	MaxURLs *int     `json:"max_urls,omitempty"`
+	Filters        *FetchURLToolFilters `json:"filters,omitempty"`
+	AllowedCallers AllowedToolCallers   `json:"allowed_callers,omitempty"`
+	Type           ToolType             `json:"type"`
+	MaxURLs        *int                 `json:"max_urls,omitempty"`
 }
 
 type PeopleSearchTool struct {
-	Type ToolType `json:"type"`
+	MaxTokens        *int               `json:"max_tokens,omitempty"`
+	MaxTokensPerPage *int               `json:"max_tokens_per_page,omitempty"`
+	AllowedCallers   AllowedToolCallers `json:"allowed_callers,omitempty"`
+	Type             ToolType           `json:"type"`
 }
 
 type FinanceSearchTool struct {
-	Type ToolType `json:"type"`
+	AllowedCallers AllowedToolCallers `json:"allowed_callers,omitempty"`
+	Type           ToolType           `json:"type"`
 }
 
 type SandboxTool struct {
-	Type ToolType `json:"type"`
+	AllowedCallers AllowedToolCallers `json:"allowed_callers,omitempty"`
+	Type           ToolType           `json:"type"`
 }
 
 type MCPTool struct {
-	RequireApproval *RequireApproval  `json:"require_approval,omitempty"`
-	ServerLabel     string            `json:"server_label"`
-	ServerURL       string            `json:"server_url"`
-	Type            ToolType          `json:"type"`
-	AllowedTools    []string          `json:"allowed_tools,omitempty"`
-	Authorization   *string           `json:"authorization,omitempty"`
-	DeferLoading    *bool             `json:"defer_loading,omitempty"`
-	Headers         map[string]string `json:"headers,omitempty"`
+	AllowedCallers  AllowedToolCallers `json:"allowed_callers,omitempty"`
+	RequireApproval *RequireApproval   `json:"require_approval,omitempty"`
+	ServerLabel     string             `json:"server_label"`
+	ServerURL       string             `json:"server_url"`
+	Type            ToolType           `json:"type"`
+	AllowedTools    []string           `json:"allowed_tools,omitempty"`
+	Authorization   *string            `json:"authorization,omitempty"`
+	DeferLoading    *bool              `json:"defer_loading,omitempty"`
+	Headers         map[string]string  `json:"headers,omitempty"`
 }
 
 type ConnectorTool struct {
-	RequireApproval   *RequireApproval `json:"require_approval,omitempty"`
-	ID                string           `json:"id"`
-	ServerLabel       string           `json:"server_label"`
-	Type              ToolType         `json:"type"`
-	AllowedTools      []string         `json:"allowed_tools,omitempty"`
-	ServerDescription *string          `json:"server_description,omitempty"`
+	AllowedCallers    AllowedToolCallers `json:"allowed_callers,omitempty"`
+	RequireApproval   *RequireApproval   `json:"require_approval,omitempty"`
+	ID                string             `json:"id"`
+	ServerLabel       string             `json:"server_label"`
+	Type              ToolType           `json:"type"`
+	AllowedTools      []string           `json:"allowed_tools,omitempty"`
+	ServerDescription *string            `json:"server_description,omitempty"`
 }
 
 type FunctionTool struct {
-	Name        string         `json:"name"`
-	Type        ToolType       `json:"type"`
-	Description *string        `json:"description,omitempty"`
-	Parameters  map[string]any `json:"parameters,omitempty"`
-	Strict      *bool          `json:"strict,omitempty"`
+	OutputSchema   map[string]any     `json:"output_schema,omitempty"`
+	AllowedCallers AllowedToolCallers `json:"allowed_callers,omitempty"`
+	Name           string             `json:"name"`
+	Type           ToolType           `json:"type"`
+	Description    *string            `json:"description,omitempty"`
+	Parameters     map[string]any     `json:"parameters,omitempty"`
+	Strict         *bool              `json:"strict,omitempty"`
 }
 
 type Tool struct {
@@ -547,16 +568,17 @@ func (t Tool) MarshalJSON() ([]byte, error) {
 
 func (t *Tool) UnmarshalJSON(data []byte) error {
 	variant, err := unmarshalByTypeField(data, map[string]func() any{
-		string(ToolTypeNamespace):     func() any { return &NamespaceTool{} },
-		string(ToolTypeImageSearch):   func() any { return &ImageSearchTool{} },
-		string(ToolTypeWebSearch):     func() any { return &WebSearchTool{} },
-		string(ToolTypeFetchURL):      func() any { return &FetchURLTool{} },
-		string(ToolTypeFunction):      func() any { return &FunctionTool{} },
-		string(ToolTypePeopleSearch):  func() any { return &PeopleSearchTool{} },
-		string(ToolTypeFinanceSearch): func() any { return &FinanceSearchTool{} },
-		string(ToolTypeSandbox):       func() any { return &SandboxTool{} },
-		string(ToolTypeMCP):           func() any { return &MCPTool{} },
-		string(ToolTypeConnector):     func() any { return &ConnectorTool{} },
+		string(ToolTypeProgrammaticToolCalling): func() any { return &ProgrammaticToolCallingTool{} },
+		string(ToolTypeNamespace):               func() any { return &NamespaceTool{} },
+		string(ToolTypeImageSearch):             func() any { return &ImageSearchTool{} },
+		string(ToolTypeWebSearch):               func() any { return &WebSearchTool{} },
+		string(ToolTypeFetchURL):                func() any { return &FetchURLTool{} },
+		string(ToolTypeFunction):                func() any { return &FunctionTool{} },
+		string(ToolTypePeopleSearch):            func() any { return &PeopleSearchTool{} },
+		string(ToolTypeFinanceSearch):           func() any { return &FinanceSearchTool{} },
+		string(ToolTypeSandbox):                 func() any { return &SandboxTool{} },
+		string(ToolTypeMCP):                     func() any { return &MCPTool{} },
+		string(ToolTypeConnector):               func() any { return &ConnectorTool{} },
 	})
 	if err != nil {
 		return err
@@ -636,30 +658,31 @@ type ResponseFormat struct {
 }
 
 type CreateParams struct {
-	Effort             *string           `json:"effort,omitempty"`
-	PromptCacheKey     *string           `json:"prompt_cache_key,omitempty"`
-	ServiceTier        *string           `json:"service_tier,omitempty"`
-	StepBudgetReminder *bool             `json:"step_budget_reminder,omitempty"`
-	ToolChoice         any               `json:"tool_choice,omitempty"`
-	Input              Input             `json:"input"`
-	Background         *bool             `json:"background,omitempty"`
-	Instructions       *string           `json:"instructions,omitempty"`
-	LanguagePreference *string           `json:"language_preference,omitempty"`
-	MaxOutputTokens    *int              `json:"max_output_tokens,omitempty"`
-	MaxSteps           *int              `json:"max_steps,omitempty"`
-	Model              *string           `json:"model,omitempty"`
-	Models             []string          `json:"models,omitempty"`
-	Preset             *string           `json:"preset,omitempty"`
-	PreviousResponseID *string           `json:"previous_response_id,omitempty"`
-	Profile            *ProfileReference `json:"profile,omitempty"`
-	Reasoning          *Reasoning        `json:"reasoning,omitempty"`
-	ResponseFormat     *ResponseFormat   `json:"response_format,omitempty"`
-	Skills             []Skill           `json:"skills,omitempty"`
-	Store              *bool             `json:"store,omitempty"`
-	Stream             *bool             `json:"stream,omitempty"`
-	Temperature        *float64          `json:"temperature,omitempty"`
-	Tools              []Tool            `json:"tools,omitempty"`
-	TopP               *float64          `json:"top_p,omitempty"`
+	PromptCacheOptions *PromptCacheOptions `json:"prompt_cache_options,omitempty"`
+	Effort             *string             `json:"effort,omitempty"`
+	PromptCacheKey     *string             `json:"prompt_cache_key,omitempty"`
+	ServiceTier        *string             `json:"service_tier,omitempty"`
+	StepBudgetReminder *bool               `json:"step_budget_reminder,omitempty"`
+	ToolChoice         any                 `json:"tool_choice,omitempty"`
+	Input              Input               `json:"input"`
+	Background         *bool               `json:"background,omitempty"`
+	Instructions       *string             `json:"instructions,omitempty"`
+	LanguagePreference *string             `json:"language_preference,omitempty"`
+	MaxOutputTokens    *int                `json:"max_output_tokens,omitempty"`
+	MaxSteps           *int                `json:"max_steps,omitempty"`
+	Model              *string             `json:"model,omitempty"`
+	Models             []string            `json:"models,omitempty"`
+	Preset             *string             `json:"preset,omitempty"`
+	PreviousResponseID *string             `json:"previous_response_id,omitempty"`
+	Profile            *ProfileReference   `json:"profile,omitempty"`
+	Reasoning          *Reasoning          `json:"reasoning,omitempty"`
+	ResponseFormat     *ResponseFormat     `json:"response_format,omitempty"`
+	Skills             []Skill             `json:"skills,omitempty"`
+	Store              *bool               `json:"store,omitempty"`
+	Stream             *bool               `json:"stream,omitempty"`
+	Temperature        *float64            `json:"temperature,omitempty"`
+	Tools              []Tool              `json:"tools,omitempty"`
+	TopP               *float64            `json:"top_p,omitempty"`
 }
 
 type ErrorInfo struct {
@@ -669,13 +692,14 @@ type ErrorInfo struct {
 }
 
 type Cost struct {
-	Currency          string   `json:"currency"`
-	InputCost         float64  `json:"input_cost"`
-	OutputCost        float64  `json:"output_cost"`
-	TotalCost         float64  `json:"total_cost"`
-	CacheCreationCost *float64 `json:"cache_creation_cost,omitempty"`
-	CacheReadCost     *float64 `json:"cache_read_cost,omitempty"`
-	ToolCallsCost     *float64 `json:"tool_calls_cost,omitempty"`
+	ToolCallsCostDetails map[string]float64 `json:"tool_calls_cost_details,omitempty"`
+	Currency             string             `json:"currency"`
+	InputCost            float64            `json:"input_cost"`
+	OutputCost           float64            `json:"output_cost"`
+	TotalCost            float64            `json:"total_cost"`
+	CacheCreationCost    *float64           `json:"cache_creation_cost,omitempty"`
+	CacheReadCost        *float64           `json:"cache_read_cost,omitempty"`
+	ToolCallsCost        *float64           `json:"tool_calls_cost,omitempty"`
 }
 
 type InputTokensDetails struct {
@@ -685,18 +709,20 @@ type InputTokensDetails struct {
 }
 
 type ToolCallsDetails struct {
+	DurationMS *int                 `json:"duration_ms,omitempty"`
 	CostUSD    *float64             `json:"cost_usd,omitempty"`
 	TokenUsage []ToolCallTokenUsage `json:"token_usage,omitempty"`
 	Invocation *int                 `json:"invocation,omitempty"`
 }
 
 type Usage struct {
-	InputTokens        int                         `json:"input_tokens"`
-	OutputTokens       int                         `json:"output_tokens"`
-	TotalTokens        int                         `json:"total_tokens"`
-	Cost               *Cost                       `json:"cost,omitempty"`
-	InputTokensDetails *InputTokensDetails         `json:"input_tokens_details,omitempty"`
-	ToolCallsDetails   map[string]ToolCallsDetails `json:"tool_calls_details,omitempty"`
+	OutputTokensDetails *OutputTokensDetails        `json:"output_tokens_details,omitempty"`
+	InputTokens         int                         `json:"input_tokens"`
+	OutputTokens        int                         `json:"output_tokens"`
+	TotalTokens         int                         `json:"total_tokens"`
+	Cost                *Cost                       `json:"cost,omitempty"`
+	InputTokensDetails  *InputTokensDetails         `json:"input_tokens_details,omitempty"`
+	ToolCallsDetails    map[string]ToolCallsDetails `json:"tool_calls_details,omitempty"`
 }
 
 type Annotation struct {
@@ -749,13 +775,14 @@ type FetchURLResultsOutputItem struct {
 }
 
 type FunctionCallOutputItem struct {
-	ID               string         `json:"id"`
-	Arguments        string         `json:"arguments"`
-	CallID           string         `json:"call_id"`
-	Name             string         `json:"name"`
-	Status           Status         `json:"status"`
-	Type             OutputItemType `json:"type"`
-	ThoughtSignature *string        `json:"thought_signature,omitempty"`
+	Caller           *ProgramToolCaller `json:"caller,omitempty"`
+	ID               string             `json:"id"`
+	Arguments        string             `json:"arguments"`
+	CallID           string             `json:"call_id"`
+	Name             string             `json:"name"`
+	Status           Status             `json:"status"`
+	Type             OutputItemType     `json:"type"`
+	ThoughtSignature *string            `json:"thought_signature,omitempty"`
 }
 
 type MCPListToolsTool struct {
@@ -962,26 +989,30 @@ func (o OutputItem) MarshalJSON() ([]byte, error) {
 
 func (o *OutputItem) UnmarshalJSON(data []byte) error {
 	variant, err := unmarshalByTypeField(data, map[string]func() any{
-		string(OutputItemTypeMCPApprovalRequest): func() any { return &MCPApprovalRequest{} },
-		string(OutputItemTypeImageSearchResults): func() any { return &ImageSearchResultsOutputItem{} },
-		string(OutputItemTypeMessage):            func() any { return &MessageOutputItem{} },
-		string(OutputItemTypeSearchResults):      func() any { return &SearchResultsOutputItem{} },
-		string(OutputItemTypeFetchURLResults):    func() any { return &FetchURLResultsOutputItem{} },
-		string(OutputItemTypeFunctionCall):       func() any { return &FunctionCallOutputItem{} },
-		string(OutputItemTypeMCPListTools):       func() any { return &MCPListToolsOutputItem{} },
-		string(OutputItemTypeMCPCall):            func() any { return &MCPCallOutputItem{} },
-		string(OutputItemTypeToolSearch):         func() any { return &ToolSearchOutputItem{} },
-		string(OutputItemTypeSkillLoaded):        func() any { return &SkillLoadedOutputItem{} },
-		string(OutputItemTypeAdvisorResult):      func() any { return &AdvisorResultOutputItem{} },
-		string(OutputItemTypeSandboxResults):     func() any { return &SandboxResultsOutputItem{} },
-		string(OutputItemTypeSandboxWriteFile):   func() any { return &SandboxWriteFileOutputItem{} },
-		string(OutputItemTypeSandboxReadFile):    func() any { return &SandboxReadFileOutputItem{} },
-		string(OutputItemTypeSandboxEditFile):    func() any { return &SandboxEditFileOutputItem{} },
-		string(OutputItemTypeSandboxGrep):        func() any { return &SandboxGrepOutputItem{} },
-		string(OutputItemTypeSandboxGlob):        func() any { return &SandboxGlobOutputItem{} },
-		string(OutputItemTypeSandboxApplyPatch):  func() any { return &SandboxApplyPatchOutputItem{} },
-		string(OutputItemTypeShareFile):          func() any { return &ShareFileOutputItem{} },
-		string(OutputItemTypeUnknown):            func() any { return &UnknownOutputItem{} },
+		string(OutputItemTypeProgramResult):       func() any { return &ProgramResultOutputItem{} },
+		string(OutputItemTypeProgram):             func() any { return &ProgramOutputItem{} },
+		string(OutputItemTypePeopleSearchResults): func() any { return &PeopleSearchResultsOutputItem{} },
+		string(OutputItemTypeFinanceResults):      func() any { return &FinanceResultsOutputItem{} },
+		string(OutputItemTypeMCPApprovalRequest):  func() any { return &MCPApprovalRequest{} },
+		string(OutputItemTypeImageSearchResults):  func() any { return &ImageSearchResultsOutputItem{} },
+		string(OutputItemTypeMessage):             func() any { return &MessageOutputItem{} },
+		string(OutputItemTypeSearchResults):       func() any { return &SearchResultsOutputItem{} },
+		string(OutputItemTypeFetchURLResults):     func() any { return &FetchURLResultsOutputItem{} },
+		string(OutputItemTypeFunctionCall):        func() any { return &FunctionCallOutputItem{} },
+		string(OutputItemTypeMCPListTools):        func() any { return &MCPListToolsOutputItem{} },
+		string(OutputItemTypeMCPCall):             func() any { return &MCPCallOutputItem{} },
+		string(OutputItemTypeToolSearch):          func() any { return &ToolSearchOutputItem{} },
+		string(OutputItemTypeSkillLoaded):         func() any { return &SkillLoadedOutputItem{} },
+		string(OutputItemTypeAdvisorResult):       func() any { return &AdvisorResultOutputItem{} },
+		string(OutputItemTypeSandboxResults):      func() any { return &SandboxResultsOutputItem{} },
+		string(OutputItemTypeSandboxWriteFile):    func() any { return &SandboxWriteFileOutputItem{} },
+		string(OutputItemTypeSandboxReadFile):     func() any { return &SandboxReadFileOutputItem{} },
+		string(OutputItemTypeSandboxEditFile):     func() any { return &SandboxEditFileOutputItem{} },
+		string(OutputItemTypeSandboxGrep):         func() any { return &SandboxGrepOutputItem{} },
+		string(OutputItemTypeSandboxGlob):         func() any { return &SandboxGlobOutputItem{} },
+		string(OutputItemTypeSandboxApplyPatch):   func() any { return &SandboxApplyPatchOutputItem{} },
+		string(OutputItemTypeShareFile):           func() any { return &ShareFileOutputItem{} },
+		string(OutputItemTypeUnknown):             func() any { return &UnknownOutputItem{} },
 	})
 	if err != nil {
 		return err
@@ -1477,6 +1508,16 @@ func unmarshalByTypeField(data []byte, mapping map[string]func() any) (any, erro
 
 func dereferenceVariant(value any) any {
 	switch v := value.(type) {
+	case *ProgrammaticToolCallingTool:
+		return *v
+	case *FinanceResultsOutputItem:
+		return *v
+	case *PeopleSearchResultsOutputItem:
+		return *v
+	case *ProgramOutputItem:
+		return *v
+	case *ProgramResultOutputItem:
+		return *v
 	case *NamespaceTool:
 		return *v
 	case *MCPListToolsInput:
@@ -1693,9 +1734,10 @@ type ImageSearchFilters struct {
 	SafeSearch   *bool    `json:"safe_search,omitempty"`
 }
 type ImageSearchTool struct {
-	Filters    *ImageSearchFilters `json:"filters,omitempty"`
-	MaxResults *int                `json:"max_results,omitempty"`
-	Type       ToolType            `json:"type"`
+	AllowedCallers AllowedToolCallers  `json:"allowed_callers,omitempty"`
+	Filters        *ImageSearchFilters `json:"filters,omitempty"`
+	MaxResults     *int                `json:"max_results,omitempty"`
+	Type           ToolType            `json:"type"`
 }
 type ImageSearchResultsOutputItem struct {
 	Error   *string        `json:"error,omitempty"`
@@ -1828,4 +1870,87 @@ type ToolCallTokenUsage struct {
 	Model               *string             `json:"model,omitempty"`
 	OutputTokens        int                 `json:"output_tokens"`
 	OutputTokensDetails OutputTokensDetails `json:"output_tokens_details"`
+}
+
+const ToolTypeProgrammaticToolCalling ToolType = "programmatic_tool_calling"
+
+func NewToolFromProgrammaticToolCalling(v ProgrammaticToolCallingTool) Tool { return Tool{value: v} }
+func (t Tool) AsProgrammaticToolCalling() (*ProgrammaticToolCallingTool, bool) {
+	v, ok := t.value.(ProgrammaticToolCallingTool)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+const OutputItemTypeFinanceResults OutputItemType = "finance_results"
+
+func NewOutputItemFromFinanceResults(v FinanceResultsOutputItem) OutputItem {
+	return OutputItem{value: v}
+}
+func (o OutputItem) AsFinanceResults() (*FinanceResultsOutputItem, bool) {
+	v, ok := o.value.(FinanceResultsOutputItem)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+const OutputItemTypePeopleSearchResults OutputItemType = "people_search_results"
+
+func NewOutputItemFromPeopleSearchResults(v PeopleSearchResultsOutputItem) OutputItem {
+	return OutputItem{value: v}
+}
+func (o OutputItem) AsPeopleSearchResults() (*PeopleSearchResultsOutputItem, bool) {
+	v, ok := o.value.(PeopleSearchResultsOutputItem)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+const OutputItemTypeProgram OutputItemType = "program"
+
+func NewOutputItemFromProgram(v ProgramOutputItem) OutputItem { return OutputItem{value: v} }
+func (o OutputItem) AsProgram() (*ProgramOutputItem, bool) {
+	v, ok := o.value.(ProgramOutputItem)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+const OutputItemTypeProgramResult OutputItemType = "program_output"
+
+func NewOutputItemFromProgramResult(v ProgramResultOutputItem) OutputItem {
+	return OutputItem{value: v}
+}
+func (o OutputItem) AsProgramResult() (*ProgramResultOutputItem, bool) {
+	v, ok := o.value.(ProgramResultOutputItem)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+const InputItemTypeProgram InputItemType = "program"
+
+func NewInputItemFromProgram(v ProgramOutputItem) InputItem { return InputItem{value: v} }
+func (i InputItem) AsProgram() (*ProgramOutputItem, bool) {
+	v, ok := i.value.(ProgramOutputItem)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+const InputItemTypeProgramResult InputItemType = "program_output"
+
+func NewInputItemFromProgramResult(v ProgramResultOutputItem) InputItem { return InputItem{value: v} }
+func (i InputItem) AsProgramResult() (*ProgramResultOutputItem, bool) {
+	v, ok := i.value.(ProgramResultOutputItem)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
 }

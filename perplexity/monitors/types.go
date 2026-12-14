@@ -1,4 +1,4 @@
-// Code generated from the Perplexity Python SDK 0.50.0 schema. DO NOT EDIT.
+// Code generated from the Perplexity Python SDK 0.51.1 schema. DO NOT EDIT.
 
 package monitors
 
@@ -6,12 +6,13 @@ import "encoding/json"
 import "fmt"
 
 type CreateMonitorRequest struct {
-	Goal     *string                `json:"goal,omitempty"`
-	Metadata *MonitorMetadata       `json:"metadata,omitempty"`
-	Name     string                 `json:"name"`
-	Schedule MonitorScheduleRequest `json:"schedule"`
-	Targets  MonitorTargets         `json:"targets"`
-	Webhook  *MonitorWebhookRequest `json:"webhook,omitempty"`
+	AllowBackfill *bool                  `json:"allow_backfill,omitempty"`
+	Goal          *string                `json:"goal,omitempty"`
+	Metadata      *MonitorMetadata       `json:"metadata,omitempty"`
+	Name          string                 `json:"name"`
+	Schedule      MonitorScheduleRequest `json:"schedule"`
+	Targets       MonitorTargets         `json:"targets"`
+	Webhook       *MonitorWebhookRequest `json:"webhook,omitempty"`
 }
 type DeleteMonitorResponse struct {
 	Deleted bool   `json:"deleted"`
@@ -26,23 +27,25 @@ type EventMonitor struct {
 	Status      MonitorStatus       `json:"status"`
 }
 type Monitor struct {
-	CreatedAt    MonitorTimestamp    `json:"created_at"`
-	CurrentRunID *string             `json:"current_run_id,omitempty"`
-	Goal         string              `json:"goal"`
-	ID           string              `json:"id"`
-	LastRun      *MonitorLastRun     `json:"last_run,omitempty"`
-	Metadata     MonitorMetadata     `json:"metadata"`
-	Name         string              `json:"name"`
-	NextRunAt    *MonitorTimestamp   `json:"next_run_at,omitempty"`
-	Object       string              `json:"object"`
-	PauseReason  *MonitorPauseReason `json:"pause_reason,omitempty"`
-	Schedule     MonitorSchedule     `json:"schedule"`
-	Status       MonitorStatus       `json:"status"`
-	Targets      []MonitorTarget     `json:"targets"`
-	UpdatedAt    MonitorTimestamp    `json:"updated_at"`
-	Webhook      *MonitorWebhook     `json:"webhook,omitempty"`
+	AllowBackfill *bool               `json:"allow_backfill,omitempty"`
+	CreatedAt     MonitorTimestamp    `json:"created_at"`
+	CurrentRunID  *string             `json:"current_run_id,omitempty"`
+	Goal          string              `json:"goal"`
+	ID            string              `json:"id"`
+	LastRun       *MonitorLastRun     `json:"last_run,omitempty"`
+	Metadata      MonitorMetadata     `json:"metadata"`
+	Name          string              `json:"name"`
+	NextRunAt     *MonitorTimestamp   `json:"next_run_at,omitempty"`
+	Object        string              `json:"object"`
+	PauseReason   *MonitorPauseReason `json:"pause_reason,omitempty"`
+	Schedule      MonitorSchedule     `json:"schedule"`
+	Status        MonitorStatus       `json:"status"`
+	Targets       []MonitorTarget     `json:"targets"`
+	UpdatedAt     MonitorTimestamp    `json:"updated_at"`
+	Webhook       *MonitorWebhook     `json:"webhook,omitempty"`
 }
 type MonitorChange struct {
+	AgentUpdateChange  *MonitorAgentUpdateChange
 	SearchResultChange *MonitorSearchResultChange
 	PageChange         *MonitorPageChange
 	Unknown            json.RawMessage
@@ -57,6 +60,10 @@ func (v MonitorChange) MarshalJSON() ([]byte, error) {
 	}
 	if v.PageChange != nil {
 		active = v.PageChange
+		count++
+	}
+	if v.AgentUpdateChange != nil {
+		active = v.AgentUpdateChange
 		count++
 	}
 	if v.Unknown != nil {
@@ -83,6 +90,10 @@ func (v *MonitorChange) UnmarshalJSON(raw []byte) error {
 		}
 	case "page_change":
 		if err := json.Unmarshal(raw, &decoded.PageChange); err != nil {
+			return err
+		}
+	case "agent_update":
+		if err := json.Unmarshal(raw, &decoded.AgentUpdateChange); err != nil {
 			return err
 		}
 	default:
@@ -119,6 +130,7 @@ type MonitorDiff struct {
 }
 type MonitorDomain = string
 type MonitorEvent struct {
+	CreatedEvent         *MonitorCreatedEvent
 	ChangesDetectedEvent *MonitorChangesDetectedEvent
 	RunCompletedEvent    *MonitorRunCompletedEvent
 	PausedEvent          *MonitorPausedEvent
@@ -143,6 +155,10 @@ func (v MonitorEvent) MarshalJSON() ([]byte, error) {
 	}
 	if v.WebhookTestEvent != nil {
 		active = v.WebhookTestEvent
+		count++
+	}
+	if v.CreatedEvent != nil {
+		active = v.CreatedEvent
 		count++
 	}
 	if v.Unknown != nil {
@@ -177,6 +193,10 @@ func (v *MonitorEvent) UnmarshalJSON(raw []byte) error {
 		}
 	case "monitor.webhook.test":
 		if err := json.Unmarshal(raw, &decoded.WebhookTestEvent); err != nil {
+			return err
+		}
+	case "monitor.created":
+		if err := json.Unmarshal(raw, &decoded.CreatedEvent); err != nil {
 			return err
 		}
 	default:
@@ -221,8 +241,9 @@ type MonitorPageChange struct {
 	URL               string           `json:"url"`
 }
 type MonitorPageTarget struct {
-	Type string `json:"type"`
-	URL  string `json:"url"`
+	Judge *MonitorJudge `json:"judge,omitempty"`
+	Type  string        `json:"type"`
+	URL   string        `json:"url"`
 }
 type MonitorPageTargetError struct {
 	Code       MonitorTargetErrorCode `json:"code"`
@@ -232,8 +253,9 @@ type MonitorPageTargetError struct {
 	URL        string                 `json:"url"`
 }
 type MonitorPageTargetRequest struct {
-	Type string `json:"type"`
-	URL  string `json:"url"`
+	Judge *MonitorJudgeRequest `json:"judge,omitempty"`
+	Type  string               `json:"type"`
+	URL   string               `json:"url"`
 }
 type MonitorPauseReason = string
 type MonitorPausedEvent struct {
@@ -424,12 +446,14 @@ type MonitorSearchResultChange struct {
 	URL           string            `json:"url"`
 }
 type MonitorSearchTarget struct {
+	Judge      *MonitorJudge        `json:"judge,omitempty"`
 	Filters    MonitorSearchFilters `json:"filters"`
 	MaxResults int                  `json:"max_results"`
 	Query      string               `json:"query"`
 	Type       string               `json:"type"`
 }
 type MonitorSearchTargetRequest struct {
+	Judge      *MonitorJudgeRequest         `json:"judge,omitempty"`
 	Filters    *MonitorSearchFiltersRequest `json:"filters,omitempty"`
 	MaxResults *int                         `json:"max_results,omitempty"`
 	Query      string                       `json:"query"`
@@ -437,6 +461,7 @@ type MonitorSearchTargetRequest struct {
 }
 type MonitorStatus = string
 type MonitorTarget struct {
+	AgentTarget  *MonitorAgentTarget
 	SearchTarget *MonitorSearchTarget
 	PageTarget   *MonitorPageTarget
 	Unknown      json.RawMessage
@@ -451,6 +476,10 @@ func (v MonitorTarget) MarshalJSON() ([]byte, error) {
 	}
 	if v.PageTarget != nil {
 		active = v.PageTarget
+		count++
+	}
+	if v.AgentTarget != nil {
+		active = v.AgentTarget
 		count++
 	}
 	if v.Unknown != nil {
@@ -479,6 +508,10 @@ func (v *MonitorTarget) UnmarshalJSON(raw []byte) error {
 		if err := json.Unmarshal(raw, &decoded.PageTarget); err != nil {
 			return err
 		}
+	case "agent":
+		if err := json.Unmarshal(raw, &decoded.AgentTarget); err != nil {
+			return err
+		}
 	default:
 		decoded.Unknown = append(json.RawMessage(nil), raw...)
 	}
@@ -489,6 +522,7 @@ func (v *MonitorTarget) UnmarshalJSON(raw []byte) error {
 type MonitorTargetError = MonitorPageTargetError
 type MonitorTargetErrorCode = string
 type MonitorTargetRequest struct {
+	AgentTargetRequest  *MonitorAgentTargetRequest
 	SearchTargetRequest *MonitorSearchTargetRequest
 	PageTargetRequest   *MonitorPageTargetRequest
 	Unknown             json.RawMessage
@@ -503,6 +537,10 @@ func (v MonitorTargetRequest) MarshalJSON() ([]byte, error) {
 	}
 	if v.PageTargetRequest != nil {
 		active = v.PageTargetRequest
+		count++
+	}
+	if v.AgentTargetRequest != nil {
+		active = v.AgentTargetRequest
 		count++
 	}
 	if v.Unknown != nil {
@@ -529,6 +567,10 @@ func (v *MonitorTargetRequest) UnmarshalJSON(raw []byte) error {
 		}
 	case "page":
 		if err := json.Unmarshal(raw, &decoded.PageTargetRequest); err != nil {
+			return err
+		}
+	case "agent":
+		if err := json.Unmarshal(raw, &decoded.AgentTargetRequest); err != nil {
 			return err
 		}
 	default:
@@ -585,4 +627,51 @@ type UpdateMonitorRequest struct {
 	Schedule *MonitorScheduleRequest `json:"schedule,omitempty"`
 	Targets  *MonitorTargets         `json:"targets,omitempty"`
 	Webhook  **MonitorWebhookRequest `json:"webhook,omitempty"`
+}
+
+type MonitorJudge struct {
+	Threshold *float64 `json:"threshold,omitempty"`
+}
+type MonitorJudgeRequest = MonitorJudge
+type MonitorAgentFilters = MonitorSearchFilters
+type MonitorAgentFiltersRequest = MonitorSearchFiltersRequest
+type MonitorAgentProfileReference struct {
+	ID      string  `json:"id"`
+	Type    string  `json:"type"`
+	Version *string `json:"version,omitempty"`
+}
+type MonitorAgentSource struct {
+	PublishedAt *MonitorTimestamp `json:"published_at,omitempty"`
+	Title       *string           `json:"title,omitempty"`
+	URL         string            `json:"url"`
+}
+type MonitorAgentTarget struct {
+	Effort  *string                       `json:"effort,omitempty"`
+	Filters MonitorAgentFilters           `json:"filters"`
+	Input   string                        `json:"input"`
+	Profile *MonitorAgentProfileReference `json:"profile,omitempty"`
+	Type    string                        `json:"type"`
+}
+type MonitorAgentTargetRequest struct {
+	Effort  *string                       `json:"effort,omitempty"`
+	Filters *MonitorAgentFiltersRequest   `json:"filters,omitempty"`
+	Input   string                        `json:"input"`
+	Profile *MonitorAgentProfileReference `json:"profile,omitempty"`
+	Type    string                        `json:"type"`
+}
+type MonitorAgentUpdateChange struct {
+	Confidence float64              `json:"confidence"`
+	ID         MonitorChangeId      `json:"id"`
+	Sources    []MonitorAgentSource `json:"sources"`
+	Text       string               `json:"text"`
+	Title      string               `json:"title"`
+	Type       string               `json:"type"`
+	URL        *string              `json:"url,omitempty"`
+}
+type MonitorCreatedEvent struct {
+	Data      MonitorRunEventData `json:"data"`
+	ID        MonitorEventId      `json:"id"`
+	Object    MonitorEventObject  `json:"object"`
+	Timestamp MonitorTimestamp    `json:"timestamp"`
+	Type      string              `json:"type"`
 }

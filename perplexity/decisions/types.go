@@ -1,4 +1,4 @@
-// Code generated from Perplexity Python SDK 0.46.1 models. DO NOT EDIT.
+// Code generated from Perplexity Python SDK 0.51.1 models. DO NOT EDIT.
 package decisions
 
 type DecisionQuestion = any
@@ -48,12 +48,29 @@ type DecisionUsage struct {
 	OutputTokens     int                                `json:"output_tokens"`
 }
 type DecisionsRequest struct {
-	Model     string                      `json:"model"`
-	Questions map[string]DecisionQuestion `json:"questions"`
-	State     any                         `json:"state"`
+	Mode         *string                     `json:"mode,omitempty"`
+	MaxStaleness *int                        `json:"max_staleness,omitempty"`
+	Model        string                      `json:"model"`
+	Questions    map[string]DecisionQuestion `json:"questions"`
+	State        any                         `json:"state"`
 }
 type DecisionsResponse struct {
-	Answers map[string]DecisionAnswer `json:"answers"`
-	Model   string                    `json:"model"`
-	Usage   DecisionUsage             `json:"usage"`
+	FetchedResults []DecisionFetchedResult   `json:"fetched_results,omitempty"`
+	SearchResults  []DecisionSearchResult    `json:"search_results,omitempty"`
+	Answers        map[string]DecisionAnswer `json:"answers"`
+	Model          string                    `json:"model"`
+	Usage          DecisionUsage             `json:"usage"`
+}
+
+type DecisionFetchedResult struct {
+	Snippet string `json:"snippet"`
+	Title   string `json:"title"`
+	URL     string `json:"url"`
+}
+type DecisionSearchResult struct {
+	Date        *string `json:"date,omitempty"`
+	LastUpdated *string `json:"last_updated,omitempty"`
+	Snippet     string  `json:"snippet"`
+	Title       string  `json:"title"`
+	URL         string  `json:"url"`
 }

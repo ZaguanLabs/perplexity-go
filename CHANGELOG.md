@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-14
+
+- Align with Perplexity Python SDK 0.51.1. See the [release notes](docs/RELEASE_v1.11.0.md).
+- Add Code Mode, prompt cache controls, snapshot filters and typed tool results and usage.
+- Support agent monitors, backfill, judge thresholds and web-grounded Decisions.
+
 ## [1.10.0] - 2026-11-27
 
 - Add Context retrieval and monitor lifecycle, run history and webhook testing.
