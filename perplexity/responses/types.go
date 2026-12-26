@@ -90,6 +90,8 @@ const (
 	EventTypeReasoningFetchURLResults EventType = "response.reasoning.fetch_url_results"
 	EventTypeReasoningStopped         EventType = "response.reasoning.stopped"
 	EventTypeSkillLoaded              EventType = "response.skill.loaded"
+	EventTypeSandboxCreated           EventType = "response.sandbox.created"
+	EventTypeSandboxResults           EventType = "response.sandbox.results"
 
 	InputMessageRoleUser      InputMessageRole = "user"
 	InputMessageRoleAssistant InputMessageRole = "assistant"
@@ -568,6 +570,7 @@ func (t Tool) MarshalJSON() ([]byte, error) {
 
 func (t *Tool) UnmarshalJSON(data []byte) error {
 	variant, err := unmarshalByTypeField(data, map[string]func() any{
+		string(ToolTypeBrowser):                 func() any { return &BrowserTool{} },
 		string(ToolTypeProgrammaticToolCalling): func() any { return &ProgrammaticToolCallingTool{} },
 		string(ToolTypeNamespace):               func() any { return &NamespaceTool{} },
 		string(ToolTypeImageSearch):             func() any { return &ImageSearchTool{} },
@@ -1326,6 +1329,24 @@ type SkillLoadedEvent struct {
 	Type           EventType `json:"type"`
 }
 
+type SandboxCreatedEvent struct {
+	ContainerID    string    `json:"container_id"`
+	Domain         string    `json:"domain"`
+	SequenceNumber int       `json:"sequence_number"`
+	Type           EventType `json:"type"`
+}
+
+type SandboxResultsEvent struct {
+	CallID         string          `json:"call_id"`
+	Code           string          `json:"code"`
+	ContainerID    *string         `json:"container_id,omitempty"`
+	Language       string          `json:"language"`
+	Results        []SandboxResult `json:"results"`
+	SequenceNumber int             `json:"sequence_number"`
+	Status         string          `json:"status"`
+	Type           EventType       `json:"type"`
+}
+
 type StreamEvent struct {
 	value any
 }
@@ -1353,6 +1374,8 @@ func (e *StreamEvent) UnmarshalJSON(data []byte) error {
 		string(EventTypeReasoningFetchURLResults):    func() any { return &FetchURLResultsEvent{} },
 		string(EventTypeReasoningStopped):            func() any { return &ReasoningStoppedEvent{} },
 		string(EventTypeSkillLoaded):                 func() any { return &SkillLoadedEvent{} },
+		string(EventTypeSandboxCreated):              func() any { return &SandboxCreatedEvent{} },
+		string(EventTypeSandboxResults):              func() any { return &SandboxResultsEvent{} },
 	})
 	if err != nil {
 		return err
@@ -1481,6 +1504,28 @@ func (e StreamEvent) AsSkillLoaded() (*SkillLoadedEvent, bool) {
 	return &v, true
 }
 
+func NewStreamEventFromSandboxCreated(v SandboxCreatedEvent) StreamEvent {
+	return StreamEvent{value: v}
+}
+func (e StreamEvent) AsSandboxCreated() (*SandboxCreatedEvent, bool) {
+	v, ok := e.value.(SandboxCreatedEvent)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
+func NewStreamEventFromSandboxResults(v SandboxResultsEvent) StreamEvent {
+	return StreamEvent{value: v}
+}
+func (e StreamEvent) AsSandboxResults() (*SandboxResultsEvent, bool) {
+	v, ok := e.value.(SandboxResultsEvent)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
+}
+
 func marshalUnionValue(value any) ([]byte, error) {
 	if value == nil {
 		return []byte("null"), nil
@@ -1509,6 +1554,12 @@ func unmarshalByTypeField(data []byte, mapping map[string]func() any) (any, erro
 func dereferenceVariant(value any) any {
 	switch v := value.(type) {
 	case *ProgrammaticToolCallingTool:
+		return *v
+	case *BrowserTool:
+		return *v
+	case *SandboxCreatedEvent:
+		return *v
+	case *SandboxResultsEvent:
 		return *v
 	case *FinanceResultsOutputItem:
 		return *v
@@ -1657,7 +1708,8 @@ type ApprovalFilters struct {
 	Never  *ApprovalFilter `json:"never,omitempty"`
 }
 
-// RequireApproval is either the mode "always"/"never" or per-tool filters.
+// RequireApproval selects "always", "never", or per-tool filters.
+// A zero value sends an explicit null. A nil tool field omits the option.
 type RequireApproval struct {
 	Mode    string
 	Filters *ApprovalFilters
@@ -1667,12 +1719,19 @@ func (r RequireApproval) MarshalJSON() ([]byte, error) {
 	if r.Filters != nil {
 		return json.Marshal(r.Filters)
 	}
+	if r.Mode == "" {
+		return []byte("null"), nil
+	}
 	if r.Mode != "always" && r.Mode != "never" {
 		return nil, fmt.Errorf("invalid approval mode %q", r.Mode)
 	}
 	return json.Marshal(r.Mode)
 }
 func (r *RequireApproval) UnmarshalJSON(data []byte) error {
+	if string(data) == "null" {
+		*r = RequireApproval{}
+		return nil
+	}
 	var mode string
 	if err := json.Unmarshal(data, &mode); err == nil {
 		if mode != "always" && mode != "never" {
@@ -1870,6 +1929,22 @@ type ToolCallTokenUsage struct {
 	Model               *string             `json:"model,omitempty"`
 	OutputTokens        int                 `json:"output_tokens"`
 	OutputTokensDetails OutputTokensDetails `json:"output_tokens_details"`
+}
+
+const ToolTypeBrowser ToolType = "browser"
+
+type BrowserTool struct {
+	Type           ToolType           `json:"type"`
+	AllowedCallers AllowedToolCallers `json:"allowed_callers,omitempty"`
+}
+
+func NewToolFromBrowser(v BrowserTool) Tool { return Tool{value: v} }
+func (t Tool) AsBrowser() (*BrowserTool, bool) {
+	v, ok := t.value.(BrowserTool)
+	if !ok {
+		return nil, false
+	}
+	return &v, true
 }
 
 const ToolTypeProgrammaticToolCalling ToolType = "programmatic_tool_calling"

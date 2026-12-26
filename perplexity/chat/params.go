@@ -302,6 +302,8 @@ const (
 	SearchContextSizeLow    SearchContextSize = "low"
 	SearchContextSizeMedium SearchContextSize = "medium"
 	SearchContextSizeHigh   SearchContextSize = "high"
+	// SearchContextSizeFull is available for Search requests.
+	SearchContextSizeFull SearchContextSize = "full"
 )
 
 // SearchType specifies the type of search to perform.

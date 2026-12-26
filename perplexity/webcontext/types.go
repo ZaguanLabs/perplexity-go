@@ -1,4 +1,4 @@
-// Code generated from the Perplexity Python SDK 0.50.0 schema. DO NOT EDIT.
+// Code generated from the Perplexity Python SDK 0.52.0 schema. DO NOT EDIT.
 
 package webcontext
 
@@ -19,8 +19,12 @@ type ContextDocument struct {
 	URL        string           `json:"url"`
 }
 type ContextHighlights struct {
-	MaxTokensPerURL *int   `json:"max_tokens_per_url,omitempty"`
-	Query           string `json:"query"`
+	MaxTokensPerURL *int      `json:"max_tokens_per_url,omitempty"`
+	Query           string    `json:"query"`
+	Subqueries      *[]string `json:"subqueries,omitempty"`
+}
+type ContextMarkdownOptions struct {
+	InlineLinks *bool `json:"inline_links,omitempty"`
 }
 type ContextMetadata struct {
 	Author        *string `json:"author,omitempty"`
@@ -35,14 +39,15 @@ type ContextMetadata struct {
 	Title         *string `json:"title,omitempty"`
 }
 type ContextRequest struct {
-	CacheOnly       *bool              `json:"cache_only,omitempty"`
-	Formats         *[]string          `json:"formats,omitempty"`
-	Highlights      *ContextHighlights `json:"highlights,omitempty"`
-	IfModifiedSince *string            `json:"if_modified_since,omitempty"`
-	MaxAgeSeconds   *int               `json:"max_age_seconds,omitempty"`
-	SnapshotAsOf    *time.Time         `json:"snapshot_as_of,omitempty"`
-	TimeoutMS       *int               `json:"timeout_ms,omitempty"`
-	URLs            []string           `json:"urls"`
+	CacheOnly       *bool                   `json:"cache_only,omitempty"`
+	Formats         *[]string               `json:"formats,omitempty"`
+	Highlights      *ContextHighlights      `json:"highlights,omitempty"`
+	IfModifiedSince *string                 `json:"if_modified_since,omitempty"`
+	Markdown        *ContextMarkdownOptions `json:"markdown,omitempty"`
+	MaxAgeSeconds   *int                    `json:"max_age_seconds,omitempty"`
+	SnapshotAsOf    *time.Time              `json:"snapshot_as_of,omitempty"`
+	TimeoutMS       *int                    `json:"timeout_ms,omitempty"`
+	URLs            []string                `json:"urls"`
 }
 type ContextResponse struct {
 	RequestID string            `json:"request_id"`

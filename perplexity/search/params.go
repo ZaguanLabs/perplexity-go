@@ -48,7 +48,9 @@ type SearchParams struct {
 	SnapshotAsOf *time.Time `json:"snapshot_as_of,omitempty"`
 
 	// Country for search localization (optional).
-	Country *string `json:"country,omitempty"`
+	Country   *string  `json:"country,omitempty"`
+	Latitude  *float64 `json:"latitude,omitempty"`
+	Longitude *float64 `json:"longitude,omitempty"`
 
 	// DisplayServerTime includes server time in response (optional).
 	DisplayServerTime *bool `json:"display_server_time,omitempty"`
